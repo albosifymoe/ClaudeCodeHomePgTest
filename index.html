@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hello, Claude Code!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Design tokens ─────────────────────────────────────────
+       Warm-tinted dark surface + Claude brand coral. Chosen
+       against the subject (a terminal coding agent) rather than
+       the cream/terracotta-serif, near-black/acid-green, or
+       broadsheet defaults. */
+    :root {
+      --ink:      #14110e;  /* warm near-black ground          */
+      --ink-2:    #1b1611;  /* raised panel                    */
+      --cream:    #f2ece1;  /* primary text                    */
+      --muted:    #8a8074;  /* secondary text / path           */
+      --coral:    #e8826a;  /* Claude brand accent             */
+      --coral-2:  #b05a42;  /* dimmed coral                    */
+      --rule:     #342d25;  /* hairline                        */
+      --mono:     "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --sans:     "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { height: 100%; }
+
+    body {
+      min-height: 100%;
+      background: var(--ink);
+      color: var(--cream);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(2rem, 6vw, 5rem) clamp(1.25rem, 5vw, 4rem) 4.5rem;
+    }
+
+    /* Eyebrow: the working directory, as a prompt path.
+       Structural — it tells you where you are, not decoration. */
+    .path {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .path .sep { color: var(--rule); margin: 0 0.45em; }
+    .path .here { color: var(--cream); }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      max-width: 64rem;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ── Signature: the REPL greeting ─────────────────────────
+       A live prompt with a typewriter reveal and a blinking
+       block caret. The one memorable thing on the page. */
+    .repl {
+      font-family: var(--mono);
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 1.75rem 0 1.5rem;
+    }
+    .repl .prompt {
+      color: var(--coral);
+      margin-right: 0.5ch;
+      font-weight: 500;
+    }
+    .repl .greeting {
+      color: var(--cream);
+      display: inline-block;
+      overflow: hidden;
+      white-space: nowrap;
+      width: 0;
+      /* "Hello, Claude Code!" = 20 chars */
+      animation: type 1.4s steps(20) 0.25s forwards;
+      vertical-align: bottom;
+    }
+    .repl .caret {
+      display: inline-block;
+      width: 0.62em;
+      height: 1.05em;
+      background: var(--coral);
+      margin-left: 0.12em;
+      vertical-align: bottom;
+      transform: translateY(0.08em);
+      animation: blink 1.05s steps(1) 1.65s infinite;
+    }
+
+    @keyframes type   { to { width: 20ch; } }
+    @keyframes blink  { 50% { opacity: 0; } }
+
+    /* Supporting line — quiet, body face, does one job. */
+    .lede {
+      max-width: 38ch;
+      color: var(--muted);
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      opacity: 0;
+      animation: rise 0.7s ease 1.7s forwards;
+    }
+    .lede strong { color: var(--cream); font-weight: 500; }
+
+    @keyframes rise { to { opacity: 1; } }
+
+    /* ── Status bar: Claude Code's own signposting ───────────
+       Encodes real facts (model, cwd, state). Not a fake
+       window-chrome row of dots. */
+    .status {
+      position: fixed;
+      inset: auto 0 0 0;
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 0.7rem clamp(1.25rem, 5vw, 4rem);
+      background: var(--ink-2);
+      border-top: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .status .item { display: inline-flex; align-items: center; gap: 0.45em; }
+    .status .dot {
+      width: 0.5em; height: 0.5em; border-radius: 50%;
+      background: var(--coral);
+      box-shadow: 0 0 0 0 var(--coral);
+    }
+    .status .item.model { color: var(--cream); }
+    .status .spacer { flex: 1; }
+
+    /* Keyboard focus, visible. */
+    a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--coral);
+      outline-offset: 3px;
+    }
+
+    /* Reduced motion: reveal everything, freeze the caret. */
+    @media (prefers-reduced-motion: reduce) {
+      .repl .greeting { width: 20ch; animation: none; }
+      .repl .caret { animation: none; opacity: 1; }
+      .lede { opacity: 1; animation: none; }
+    }
+
+    @media (max-width: 30rem) {
+      .repl { font-size: clamp(1.6rem, 8vw, 2.4rem); }
+      .status { font-size: 0.72rem; gap: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+  <p class="path">
+    <span class="root">~</span><span class="sep">/</span><span class="here">ClaudeCodeFirstRun</span>
+  </p>
+
+  <main>
+    <div class="repl" aria-label="Greeting">
+      <span class="prompt">&gt;</span><span class="greeting">Hello, Claude Code!</span><span class="caret" aria-hidden="true"></span>
+    </div>
+
+    <p class="lede">
+      A greeting built from the terminal's own materials — <strong>monospace, a prompt, a blinking caret</strong> — instead of a gradient and a glass card. Open the file and the REPL types back.
+    </p>
+  </main>
+
+  <footer class="status" aria-label="Session status">
+    <span class="item model">claude-code</span>
+    <span class="sep" aria-hidden="true">·</span>
+    <span class="item">model: claude-sonnet-4-6</span>
+    <span class="sep" aria-hidden="true">·</span>
+    <span class="item">cwd: ~/ClaudeCodeFirstRun</span>
+    <span class="spacer"></span>
+    <span class="item"><span class="dot" aria-hidden="true"></span>ready</span>
+  </footer>
+</body>
+</html>
